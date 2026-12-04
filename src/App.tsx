@@ -35,6 +35,41 @@ type ActiveTab = "overview" | "discover" | "roadmap" | "opportunities";
 const STORAGE_KEY = "careeros_workspaces_v1";
 const ACTIVE_ID_KEY = "careeros_active_id_v1";
 
+class WorkspaceErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: "" };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error.message };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div role="alert" className="p-8 max-w-xl mx-auto mt-12 bg-white border border-slate-200 rounded-xl space-y-3">
+          <h2 className="text-lg font-semibold text-slate-900">
+            Something interrupted this view
+          </h2>
+          <p className="text-sm text-slate-700">{this.state.message}</p>
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false, message: "" })}
+            className="px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+          >
+            Reload View
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function StudentAvatar({
   name,
   avatarUrl,
@@ -55,7 +90,8 @@ function StudentAvatar({
   if (!avatarUrl || imgFailed) {
     return (
       <div
-        className={`${sizeClass} rounded-full bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center shrink-0`}
+        aria-hidden="true"
+        className={`${sizeClass} rounded-full bg-slate-200 text-slate-800 font-semibold text-xs flex items-center justify-center shrink-0`}
       >
         {initials || "ST"}
       </div>
@@ -65,7 +101,7 @@ function StudentAvatar({
   return (
     <img
       src={avatarUrl}
-      alt={name}
+      alt={`${name} profile portrait`}
       referrerPolicy="no-referrer"
       onError={() => setImgFailed(true)}
       className={`${sizeClass} rounded-full object-cover border border-slate-200 shrink-0`}
@@ -307,7 +343,6 @@ export default function App() {
   const sidebarContent = (
     <div className="h-full flex flex-col justify-between bg-white border-r border-slate-200">
       <div className="p-5 space-y-6">
-        {/* Brand Wordmark */}
         <div className="flex items-center justify-between">
           <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
             CareerOS
@@ -315,14 +350,13 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="lg:hidden p-1.5 text-slate-500 hover:text-slate-900"
+            className="lg:hidden p-1.5 text-slate-600 hover:text-slate-900"
             aria-label="Close navigation"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Navigation Links */}
         <nav className="space-y-1" aria-label="Workspace sections">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -331,33 +365,37 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => {
                   setActiveTab(item.id);
                   setMobileNavOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                className={`w-full min-h-[40px] flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                   isActive
                     ? "bg-blue-50 text-blue-800"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-blue-700" : "text-slate-400"}`} />
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${isActive ? "text-blue-700" : "text-slate-500"}`}
+                  aria-hidden="true"
+                />
                 <span className="truncate">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        {/* Student Journey Switcher */}
         <div className="pt-5 border-t border-slate-200 space-y-3">
-          <p className="text-xs font-semibold text-slate-500">Student Journeys</p>
-          <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-slate-600">Student Journeys</p>
+          <div className="space-y-1.5" role="group" aria-label="Switch student journey">
             {workspaces.map((w) => {
               const selected = w.id === activeWorkspace.id;
               return (
                 <button
                   key={w.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => {
                     setActiveId(w.id);
                     setMobileNavOpen(false);
@@ -373,7 +411,7 @@ export default function App() {
                     <p className="text-xs font-semibold text-slate-900 truncate">
                       {w.name}
                     </p>
-                    <p className="text-xs text-slate-500 truncate">{w.stage}</p>
+                    <p className="text-xs text-slate-600 truncate">{w.stage}</p>
                   </div>
                 </button>
               );
@@ -386,23 +424,22 @@ export default function App() {
               setOnboardingOpen(true);
               setMobileNavOpen(false);
             }}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-blue-700 bg-blue-50/70 border border-blue-200 rounded-lg hover:bg-blue-100/70 transition-colors whitespace-nowrap"
+            className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-blue-800 bg-blue-50/70 border border-blue-200 rounded-lg hover:bg-blue-100/70 transition-colors whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             New Student Journey
           </button>
         </div>
       </div>
 
-      {/* Footer action */}
-      <div className="p-5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+      <div className="p-5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
         <span>Saved locally</span>
         <button
           type="button"
           onClick={handleResetDemo}
-          className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900 font-medium"
         >
-          <RotateCcw className="w-3 h-3" />
+          <RotateCcw className="w-3 h-3" aria-hidden="true" />
           Reset
         </button>
       </div>
@@ -411,8 +448,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-blue-700 focus:text-white focus:rounded-lg focus:text-sm focus:font-medium"
+      >
+        Skip to main content
+      </a>
+
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      <aside aria-label="Workspace navigation" className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -431,90 +475,91 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar Contract: Breadcrumb on left, 1 Primary Action on right */}
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden p-2 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100"
+              aria-expanded={mobileNavOpen}
+              className="lg:hidden min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
-            <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 truncate">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm text-slate-600 truncate">
               <span className="font-medium text-slate-900 whitespace-nowrap shrink-0">
                 {activeWorkspace.name}
               </span>
               <span aria-hidden="true">/</span>
               <span className="truncate">{tabTitles[activeTab]}</span>
-            </div>
+            </nav>
           </div>
 
           <button
             type="button"
+            aria-expanded={agentOpen}
             onClick={() => {
               setAgentInitialPrompt(undefined);
               setAgentOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[38px] inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
           >
-            <MessageSquare className="w-3.5 h-3.5" />
+            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
             Career Agent
           </button>
         </header>
 
-        {/* Viewport Container */}
-        <main className="flex-1 px-4 sm:px-8 py-8 max-w-6xl w-full mx-auto">
-          {activeTab === "overview" && (
-            <OverviewHub
-              workspace={activeWorkspace}
-              onToggleWeeklyTask={handleToggleWeeklyTask}
-              onUpdateWeeklyPlan={handleUpdateWeeklyPlan}
-              onUpdateHoursPerWeek={handleUpdateHoursPerWeek}
-              onNavigate={(tab) => setActiveTab(tab)}
-              onOpenAgent={(prompt) => {
-                setAgentInitialPrompt(prompt);
-                setAgentOpen(true);
-              }}
-            />
-          )}
+        <main id="main-content" tabIndex={-1} className="flex-1 px-4 sm:px-8 py-8 max-w-6xl w-full mx-auto focus:outline-none">
+          <WorkspaceErrorBoundary>
+            {activeTab === "overview" && (
+              <OverviewHub
+                workspace={activeWorkspace}
+                onToggleWeeklyTask={handleToggleWeeklyTask}
+                onUpdateWeeklyPlan={handleUpdateWeeklyPlan}
+                onUpdateHoursPerWeek={handleUpdateHoursPerWeek}
+                onNavigate={(tab) => setActiveTab(tab)}
+                onOpenAgent={(prompt) => {
+                  setAgentInitialPrompt(prompt);
+                  setAgentOpen(true);
+                }}
+              />
+            )}
 
-          {activeTab === "discover" && (
-            <DiscoverView
-              workspace={activeWorkspace}
-              onApplyDiscovery={handleApplyDiscovery}
-              onAdoptPathway={handleAdoptPathway}
-            />
-          )}
+            {activeTab === "discover" && (
+              <DiscoverView
+                workspace={activeWorkspace}
+                onApplyDiscovery={handleApplyDiscovery}
+                onAdoptPathway={handleAdoptPathway}
+              />
+            )}
 
-          {activeTab === "roadmap" && (
-            <RoadmapSkillsView
-              workspace={activeWorkspace}
-              onToggleMilestone={handleToggleMilestone}
-              onReplaceRoadmap={handleReplaceRoadmap}
-              onCycleSkillLevel={handleCycleSkillLevel}
-              onOpenAgent={(prompt) => {
-                setAgentInitialPrompt(prompt);
-                setAgentOpen(true);
-              }}
-            />
-          )}
+            {activeTab === "roadmap" && (
+              <RoadmapSkillsView
+                workspace={activeWorkspace}
+                onToggleMilestone={handleToggleMilestone}
+                onReplaceRoadmap={handleReplaceRoadmap}
+                onCycleSkillLevel={handleCycleSkillLevel}
+                onOpenAgent={(prompt) => {
+                  setAgentInitialPrompt(prompt);
+                  setAgentOpen(true);
+                }}
+              />
+            )}
 
-          {activeTab === "opportunities" && (
-            <BuildOpportunitiesView
-              workspace={activeWorkspace}
-              onCycleProjectStatus={handleCycleProjectStatus}
-              onSaveProjectBlueprint={handleSaveProjectBlueprint}
-              onAddProject={handleAddProject}
-              onUpdateOpportunityStatus={handleUpdateOpportunityStatus}
-              onAddTaskToWeeklyPlan={handleAddTaskToWeeklyPlan}
-            />
-          )}
+            {activeTab === "opportunities" && (
+              <BuildOpportunitiesView
+                workspace={activeWorkspace}
+                onCycleProjectStatus={handleCycleProjectStatus}
+                onSaveProjectBlueprint={handleSaveProjectBlueprint}
+                onAddProject={handleAddProject}
+                onUpdateOpportunityStatus={handleUpdateOpportunityStatus}
+                onAddTaskToWeeklyPlan={handleAddTaskToWeeklyPlan}
+              />
+            )}
+          </WorkspaceErrorBoundary>
         </main>
       </div>
 
-      {/* Block 8 Contextual AI Companion Drawer */}
       <AgentCompanionDrawer
         isOpen={agentOpen}
         onClose={() => setAgentOpen(false)}
@@ -524,7 +569,6 @@ export default function App() {
         onAddActionToWeeklyPlan={handleAddTaskToWeeklyPlan}
       />
 
-      {/* Custom Journey Modal */}
       <OnboardingModal
         isOpen={onboardingOpen}
         onClose={() => setOnboardingOpen(false)}

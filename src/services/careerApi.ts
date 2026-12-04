@@ -51,6 +51,20 @@ export async function generateProjectBlueprint(input: {
   return postJson<ProjectBlueprint>("/api/career/project-coach", input);
 }
 
+export async function generateResumeIdentity(input: {
+  studentName: string;
+  stage: string;
+  targetCareer: string;
+  projects: string[];
+  completedMilestones: string[];
+}): Promise<{
+  linkedinHeadline: string;
+  aboutSummary: string;
+  resumeBullets: string[];
+}> {
+  return postJson("/api/career/resume-bullets", input);
+}
+
 export async function generateWeeklyActionPlan(input: {
   profile: { name: string; stage: string; targetCareer: string; hoursPerWeek: number };
   pendingMilestones: RoadmapMilestone[];

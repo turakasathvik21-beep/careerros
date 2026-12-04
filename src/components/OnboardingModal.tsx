@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import type { StudentStage, StudentWorkspace } from "../types/career";
 import {
@@ -39,6 +39,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   );
   const [isBuilding, setIsBuilding] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      nameInputRef.current?.focus();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -174,12 +190,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
-      <div className="w-full max-w-lg bg-white border border-slate-200 rounded-xl shadow-xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onboarding-modal-title"
+        className="w-full max-w-lg bg-white border border-slate-200 rounded-xl shadow-xl p-6 space-y-5 max-h-[90vh] overflow-y-auto"
+      >
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-blue-700">No Login Required</p>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 id="onboarding-modal-title" className="text-lg font-semibold text-slate-900">
               Start Your Own Student Journey
             </h2>
           </div>
@@ -187,49 +213,53 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="onboard-name" className="block text-xs font-medium text-slate-800 mb-1">
                 Student Name
               </label>
               <input
+                ref={nameInputRef}
+                id="onboard-name"
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Karthikeya"
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="onboard-location" className="block text-xs font-medium text-slate-800 mb-1">
                 City / College
               </label>
               <input
+                id="onboard-location"
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="onboard-stage" className="block text-xs font-medium text-slate-800 mb-1">
               Current Stage
             </label>
             <select
+              id="onboard-stage"
               value={stage}
               onChange={(e) => setStage(e.target.value as StudentStage)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 bg-white"
+              className="w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 bg-white"
             >
               {STAGES.map((st) => (
                 <option key={st} value={st}>
@@ -240,77 +270,83 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="onboard-interests" className="block text-xs font-medium text-slate-800 mb-1">
               Interests (comma separated)
             </label>
             <input
+              id="onboard-interests"
               type="text"
               value={interestsText}
               onChange={(e) => setInterestsText(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+              className="w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="onboard-strengths" className="block text-xs font-medium text-slate-800 mb-1">
                 Current Strengths
               </label>
               <input
+                id="onboard-strengths"
                 type="text"
                 value={strengthsText}
                 onChange={(e) => setStrengthsText(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="onboard-hours" className="block text-xs font-medium text-slate-800 mb-1">
                 Hours Available / Week
               </label>
               <input
+                id="onboard-hours"
                 type="number"
                 min={3}
                 max={30}
                 value={hoursPerWeek}
                 onChange={(e) => setHoursPerWeek(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                className="w-full min-h-[40px] px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label htmlFor="onboard-question" className="block text-xs font-medium text-slate-800 mb-1">
               What are you most unsure about?
             </label>
             <textarea
+              id="onboard-question"
               rows={2}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
             />
           </div>
 
-          {errorMsg && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
-              {errorMsg}
-            </div>
-          )}
+          <div aria-live="polite">
+            {errorMsg && (
+              <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                {errorMsg}
+              </div>
+            )}
+          </div>
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900"
+              className="min-h-[40px] px-4 py-2 text-xs font-medium text-slate-700 hover:text-slate-900"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isBuilding}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60 transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 disabled:opacity-60 transition-colors"
             >
-              {isBuilding && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isBuilding && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
               {isBuilding ? "Building Your CareerOS..." : "Generate My Journey"}
             </button>
           </div>
